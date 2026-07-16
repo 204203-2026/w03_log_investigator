@@ -1,0 +1,40 @@
+name: Grade w03_log_investigator
+
+on:
+  push:
+    branches: [main, master]
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The whole grade runs in a single step named exactly "Autograding":
+      # regenerate the (deterministic) log, run the same check.sh students
+      # run locally, then fail the job if report.json contains any failure.
+      - name: Autograding
+        run: |
+          set -e
+          bash init.sh
+          bash check.sh
+
+          echo ""
+          echo "----- results/report.json -----"
+          cat results/report.json
+          echo ""
+
+          SCORE=$(grep -o '"score":[[:space:]]*[0-9]\+' results/report.json | grep -o '[0-9]\+')
+          TOTAL=$(grep -o '"total":[[:space:]]*[0-9]\+' results/report.json | grep -o '[0-9]\+')
+          FAILS=$(grep -o '"status":[[:space:]]*"fail"' results/report.json | grep -c '' || true)
+
+          echo "=============================="
+          echo "  w03_log_investigator — Score: ${SCORE:-0} / ${TOTAL:-0}"
+          echo "=============================="
+
+          if [ "${FAILS:-0}" -gt 0 ]; then
+            echo "❌ ${FAILS} task(s) failing — see report.json above."
+            exit 1
+          fi
+          echo "✅ All tasks passed."
